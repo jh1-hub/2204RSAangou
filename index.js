@@ -20,20 +20,26 @@ const App = () => {
   const [plainText, setPlainText] = useState('');
   const [decryptedResult, setDecryptedResult] = useState(null);
   const [activeTab, setActiveTab] = useState('generate');
+  const [showMathDetails, setShowMathDetails] = useState(false);
 
   const handleGenerateKeys = () => {
-    const { n, d, p, q } = generateRSAKeys();
+    const { n, d, p, q, phi, e } = generateRSAKeys();
     const nHex = toHex4(n);
     const dHex = toHex4(d);
     
     setMyKeys({
       publicKey: nHex,
       privateKey: dHex,
+      n,
       p,
-      q
+      q,
+      phi,
+      e,
+      d
     });
     
     setInputPrivateKey(dHex);
+    setShowMathDetails(false); // 生成時は詳細を閉じておく
   };
 
   const handleDownload = () => {
@@ -53,15 +59,12 @@ const App = () => {
       const randomId = Math.floor(Math.random() * 1000000).toString().padStart(6, '0');
       const fileName = `公開鍵${inputPublicKey}_from_${randomId}.crypt`;
 
-      // セキュリティ上の制限（iframe内でのshowSaveFilePicker使用不可）を回避するため
-      // 標準的なダウンロード方式を使用します。
       const blob = new Blob([jsonString], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
       a.download = fileName;
       
-      // DOMに追加してクリックし、すぐに削除
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -88,7 +91,7 @@ const App = () => {
         const result = decrypt(data.payload, data.publicKeyUsed, inputPrivateKey);
         setDecryptedResult(result);
       } catch (err) {
-        alert("復号に失敗しました。秘密コードが正しいか、ファイルが壊れていないか確認してください。");
+        alert("復号に失敗しました。秘密コードが正しいか、ファイルが壊れないか確認してください。");
       }
     };
     reader.readAsText(file);
@@ -175,7 +178,7 @@ const App = () => {
               </div>
 
               ${myKeys && html`
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
                   <div className="p-6 bg-slate-50 border-2 border-indigo-50 rounded-2xl">
                     <div className="text-[10px] font-black text-indigo-500 mb-1 uppercase tracking-widest">Public Key (16進数4桁)</div>
                     <div className="text-5xl font-mono text-slate-900 font-bold">${myKeys.publicKey}</div>
@@ -186,6 +189,67 @@ const App = () => {
                     <div className="text-5xl font-mono text-white font-bold">${myKeys.privateKey}</div>
                     <p className="text-[11px] text-slate-500 mt-3 font-medium">※あなただけが持つ、秘密のコード</p>
                   </div>
+                </div>
+
+                <!-- 計算過程セクション -->
+                <div className="mt-12 pt-8 border-t border-slate-100">
+                   <button 
+                     onClick=${() => setShowMathDetails(!showMathDetails)}
+                     className="flex items-center gap-2 text-slate-400 hover:text-slate-600 transition-colors text-sm font-bold mx-auto"
+                   >
+                     <${Icon} name=${showMathDetails ? "ChevronUp" : "ChevronDown"} size=${16} />
+                     詳しく知りたい人向け：計算のしくみ
+                   </button>
+                   
+                   ${showMathDetails && html`
+                     <div className="mt-6 p-6 bg-slate-50 rounded-2xl border border-slate-200 animate-in fade-in slide-in-from-top-2 duration-300">
+                       <h3 className="text-sm font-black text-slate-500 uppercase tracking-widest mb-4 flex items-center gap-2">
+                         <${Icon} name="Calculator" size=${14} />RSA鍵生成のステップ
+                       </h3>
+                       
+                       <div className="space-y-4 font-mono text-xs md:text-sm">
+                         <div className="bg-white p-4 rounded-xl border border-slate-100 shadow-sm">
+                           <div className="text-indigo-600 font-bold mb-1">Step 1: 公開コード(n)の計算</div>
+                           <p className="text-slate-600">2つの素数 p と q を掛けます</p>
+                           <div className="mt-2 text-lg">
+                             ${myKeys.p} × ${myKeys.q} = <span className="text-slate-900 font-bold">${myKeys.n}</span>
+                           </div>
+                           <div className="text-[10px] text-slate-400 mt-1">
+                             16進数に変換: <span className="font-bold">${myKeys.publicKey}</span>
+                           </div>
+                         </div>
+
+                         <div className="bg-white p-4 rounded-xl border border-slate-100 shadow-sm">
+                           <div className="text-indigo-600 font-bold mb-1">Step 2: φ(n) の計算</div>
+                           <p className="text-slate-600">L = (p - 1) × (q - 1) を求めます</p>
+                           <div className="mt-2 text-lg">
+                             (${myKeys.p}-1) × (${myKeys.q}-1) = <span className="text-slate-900 font-bold">${myKeys.phi}</span>
+                           </div>
+                         </div>
+
+                         <div className="bg-white p-4 rounded-xl border border-slate-100 shadow-sm">
+                           <div className="text-indigo-600 font-bold mb-1">Step 3: 秘密コード(d)の計算</div>
+                           <p className="text-slate-600">d × e ≡ 1 (mod L) となる d を探します</p>
+                           <div className="mt-2 space-y-1">
+                             <div>公開指数 e = <span className="font-bold">${myKeys.e}</span></div>
+                             <div className="text-lg">
+                               d = <span className="text-rose-600 font-bold">${myKeys.d}</span>
+                             </div>
+                             <div className="text-[10px] text-slate-400">
+                               (${myKeys.d} × ${myKeys.e}) ÷ ${myKeys.phi} の余りは 1 になります
+                             </div>
+                             <div className="text-[10px] text-slate-400">
+                               16進数に変換: <span className="font-bold">${myKeys.privateKey}</span>
+                             </div>
+                           </div>
+                         </div>
+                       </div>
+                       
+                       <p className="mt-4 text-[10px] text-slate-400 leading-relaxed italic">
+                         ※ツールを使うだけなら、これらの計算を覚える必要はありません。コンピュータが裏側でこれらを一瞬で行っています。
+                       </p>
+                     </div>
+                   `}
                 </div>
               `}
             </section>

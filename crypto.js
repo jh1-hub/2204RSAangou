@@ -69,7 +69,7 @@ export const generateRSAKeys = () => {
     }
   } while (true);
 
-  return { n, d, p, q };
+  return { n, d, p, q, phi, e };
 };
 
 export const toHex4 = (num) => {
