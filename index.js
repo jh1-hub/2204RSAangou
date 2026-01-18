@@ -91,7 +91,7 @@ const App = () => {
         const result = decrypt(data.payload, data.publicKeyUsed, inputPrivateKey);
         setDecryptedResult(result);
       } catch (err) {
-        alert("復号に失敗しました。秘密コードが正しいか、ファイルが壊れないか確認してください。");
+        alert("復号に失敗しました。秘密コードが正しいか、ファイルが壊れていないか確認してください。");
       }
     };
     reader.readAsText(file);
@@ -244,8 +244,31 @@ const App = () => {
                            </div>
                          </div>
                        </div>
+
+                       <!-- 補足コラム -->
+                       <div className="mt-8 p-6 bg-indigo-50 rounded-2xl border border-indigo-100 shadow-sm">
+                         <h4 className="text-sm font-bold text-indigo-900 mb-3 flex items-center gap-2">
+                           <${Icon} name="Lightbulb" size=${18} className="text-indigo-600" />
+                           コラム：なぜ秘密を守れるの？
+                         </h4>
+                         <div className="text-xs text-indigo-800 leading-relaxed space-y-3">
+                           <p>
+                             公開コード(<span className="font-mono font-bold italic">n</span>)は、2つの大きな素数 <span className="font-mono font-bold italic">p</span> と <span className="font-mono font-bold italic">q</span> を掛け算して作られています。
+                           </p>
+                           <p>
+                             実は、秘密コード(<span className="font-mono font-bold italic">d</span>)を導き出すには、元の <span className="font-mono font-bold italic">p</span> と <span className="font-mono font-bold italic">q</span> が何だったのかを知る必要があります。
+                           </p>
+                           <p className="bg-white/50 p-3 rounded-lg border border-indigo-200/50">
+                             <strong>素因数分解の困難さ：</strong><br />
+                             「掛け算」は一瞬ですが、その逆の「素因数分解（掛け合わせる前の素数を見つけること）」は、数字が巨大になると最新のコンピュータを使っても何万年もかかるほど難しい計算になります。
+                           </p>
+                           <p>
+                             この「一方通行の計算のしやすさ」を利用しているため、たとえ公開コードが誰に見られても、そこから秘密コードを割り出すことは実質的に不可能なのです。これが現代のインターネット通信を守るRSA暗号の安全性の正体です。
+                           </p>
+                         </div>
+                       </div>
                        
-                       <p className="mt-4 text-[10px] text-slate-400 leading-relaxed italic">
+                       <p className="mt-6 text-[10px] text-slate-400 leading-relaxed italic text-center">
                          ※ツールを使うだけなら、これらの計算を覚える必要はありません。コンピュータが裏側でこれらを一瞬で行っています。
                        </p>
                      </div>
